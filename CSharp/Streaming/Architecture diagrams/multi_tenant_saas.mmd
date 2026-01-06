@@ -1,0 +1,30 @@
+flowchart LR
+  subgraph Clients
+    TenantUser -->|HTTPS| API_GW[API Gateway]
+    Admin -->|HTTPS| AdminConsole
+  end
+
+  subgraph AppLayer
+    API_GW --> Auth["Auth (Tenant-aware OAuth)"]
+    API_GW --> AppSvc["Application Service (multi-tenant)"]
+    AppSvc --> TenantRouter[Tenant Context Resolver]
+  end
+
+  subgraph DataLayer
+    TenantRouter --> SharedDB[(Shared Schema DB with tenant_id)]
+    TenantRouter --> SchemaDB[(Isolated Schema per Tenant)]
+    TenantRouter --> TenantBlob[(Blob Storage / S3 prefixes per tenant)]
+  end
+
+  subgraph Ops
+    Monitoring -->|per-tenant metrics| MetricsDB
+    BillingSvc --> BillingDB
+    ConfigSvc[Feature Flags / Config] --> AppSvc
+    Backup[(Automated Backups / Per-tenant)]
+  end
+
+  subgraph Security
+    IAM[(Central IAM)] --> Auth
+    RBAC[(Tenant RBAC)] --> AppSvc
+    Encryption[(KMS)] --> TenantBlob
+  end

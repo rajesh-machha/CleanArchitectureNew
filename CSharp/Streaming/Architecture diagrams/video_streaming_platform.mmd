@@ -1,0 +1,38 @@
+flowchart LR
+  subgraph Clients
+    Viewer[Web/Mobile Video Player] -->|HTTPS| CDN[CDN Edge]
+    Uploader[Web/Uploader] -->|HTTPS| Ingest[Ingest API / LB]
+  end
+
+  subgraph Ingest_Transcode
+    Ingest --> Auth[Auth/Upload Service]
+    Ingest --> StorageRaw[(Raw Video Store - S3)]
+    StorageRaw --> Transcoder[Transcoding Service]
+    Transcoder --> Encoded[(HLS/DASH chunks)]
+    Encoded --> Origin[(Origin Server)]
+  end
+
+  CDN --> Origin
+  Origin --> Encoded
+
+  subgraph Catalog_Search
+    MetadataSvc[Metadata Service] --> MetadataDB[(Metadata DB)]
+    SearchIndex[(ElasticSearch)] --> MetadataSvc
+  end
+
+  subgraph Streaming_Workers
+    Transcoder --> ThumbnailSvc[Thumbnail Generator]
+    Transcoder --> DRM[DRM/Key Management]
+  end
+
+  subgraph Analytics_Infra
+    Viewer --> Metrics[Telemetry Collector]
+    Metrics --> Analytics[(Streaming Analytics)]
+    Analytics --> BI[(Reporting/Alerts)]
+  end
+
+  subgraph Infra
+    CDN -.-> WAF
+    Monitoring -.-> Transcoder
+    Logging[(Centralized Logging)] -.-> All
+  end

@@ -1,0 +1,32 @@
+
+flowchart LR
+  subgraph Clients
+    U1["Web/Mobile Client"] -->|WS| GW["Connection Gateway / LB"]
+    U2["Web/Mobile Client"] -->|WS| GW
+  end
+  
+  subgraph Realtime
+    GW --> Auth["Auth Service (JWT)"]
+    GW --> PresenceSvc["Presence Service"]
+    GW --> MsgRouter["Message Router PubSub"]
+    MsgRouter --> ChatSvc["Chat Service (Business Logic)"]
+  end
+
+  subgraph Persistence
+    ChatSvc --> MsgDB["Message Store - Cassandra / EventStore"]
+    ChatSvc --> HistoryIndex["Search / Elastic"]
+    PresenceSvc --> PresenceStore["In-memory store - Redis"]
+  end
+
+  subgraph Delivery
+    MsgRouter -->|fanout| WsWorkers["WebSocket Workers / Clusters"]
+    MsgRouter --> PushNotifier["Push Notification Service"]
+    PushNotifier --> APNS["Apple Push"]
+    PushNotifier --> FCM["Firebase"]
+  end
+
+  subgraph Infra
+    MsgDB --> Archiver["Cold Storage (S3)"]
+    Monitoring["Metrics/Tracing"] -.-> MsgRouter
+    RateLimiter["Rate Limiter"] -.-> GW
+  end

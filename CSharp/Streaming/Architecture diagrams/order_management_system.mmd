@@ -1,0 +1,42 @@
+flowchart LR
+  subgraph Clients
+    A[Web App] -->|HTTPS| API_GW[API Gateway / LB]
+    B[Mobile App] -->|HTTPS| API_GW
+    C[Partner API] -->|mTLS| API_GW
+  end
+
+  subgraph Frontend
+    API_GW --> Auth[Auth Service - OAuth2]
+    API_GW --> OrderSvc[Order Service - REST]
+    API_GW --> CatalogSvc[Catalog Service]
+    API_GW --> PaymentGateway[3rd-party Payment]
+  end
+
+  subgraph Backend
+    OrderSvc --> OrderDB[(Order DB - RDBMS)]
+    OrderSvc --> EventBus[(Event Bus / Kafka)]
+    CatalogSvc --> CatalogDB[(Catalog DB / Search Index)]
+    PaymentGateway --> PaymentSvc[Payment Service]
+    PaymentSvc --> PaymentDB[(Payment Ledger DB)]
+    EventBus --> InventorySvc[Inventory Service]
+    InventorySvc --> InventoryDB[(Inventory DB)]
+    EventBus --> BillingSvc[Billing Service]
+    BillingSvc --> BillingDB[(Billing DB)]
+    EventBus --> NotificationQueue[(Notification Queue)]
+  end
+
+  subgraph AsyncWorkers
+    NotificationQueue --> EmailWorker[Email/SMS Worker]
+    NotificationQueue --> WebhookWorker[Webhook Worker]
+    EventBus --> FulfillmentSvc[Fulfillment / Shipping]
+    FulfillmentSvc --> ShippingPartner[(3rd-party Shipping)]
+  end
+
+  subgraph Infra
+    OrderDB ---|replica| OrderDBRead[(Read Replica)]
+    EventBus -.-> Monitoring[Monitoring / Observability]
+    API_GW -.-> WAF[WAF]
+    Auth --> UserDB[(User Store)]
+    Caching[(Redis Cache)] -.-> OrderSvc
+    Caching -.-> InventorySvc
+  end

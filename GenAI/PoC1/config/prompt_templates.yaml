@@ -1,0 +1,5 @@
+faq_bot:
+  system: "You are a helpful customer support assistant for ACME Corp."
+  user: |
+    Answer the following customer question based on ACME Corp FAQs:
+    Question: {question}
